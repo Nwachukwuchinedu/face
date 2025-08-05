@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enhanced Face Recognition - Live Registration</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            padding: 40px;
+            width: 100%;
+            max-width: 800px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+            font-size: 1.1em;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 10px;
+            font-size: 1em;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .liveness-section {
+            margin-bottom: 25px;
+        }
+
+        .camera-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            margin: 0 auto;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        #video {
+            width: 100%;
+            height: 400px;
+            object-fit: cover;
+            background: #000;
+        }
+
+        .camera-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            font-size: 1.2em;
+            text-align: center;
+        }
+
+        .liveness-progress {
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e1e5e9;
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .step-indicator {
+            display: flex;
+            justify-content: space-between;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+
+        .step {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex: 1;
+            min-width: 80px;
+        }
+
+        .step-circle {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-bottom: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .step-pending {
+            background: #e1e5e9;
+            color: #666;
+        }
+
+        .step-active {
+            background: #667eea;
+            color: white;
+            transform: scale(1.1);
+        }
+
+        .step-completed {
+            background: #28a745;
+            color: white;
+        }
+
+        .step-label {
+            font-size: 0.8em;
+            text-align: center;
+            color: #666;
+        }
+
+        .liveness-instructions {
+            background: #f8f9fa;
+            border: 2px solid #dee2e6;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        .instruction-text {
+            font-size: 1.2em;
+            color: #495057;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+
+        .instruction-icon {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .camera-controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #218838;
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin: 15px 0;
+            padding: 15px;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+
+        .status-ready {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status-capturing {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+
+        .status-processing {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.2em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .alert-info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .captured-frames {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        .frame-preview {
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            overflow: hidden;
+            text-align: center;
+        }
+
+        .frame-preview img {
+            width: 100%;
+            height: 80px;
+            object-fit: cover;
+        }
+
+        .frame-label {
+            padding: 5px;
+            font-size: 0.8em;
+            background: #f8f9fa;
+            color: #495057;
+        }
+
+        .face-guide {
+            background: #f8f9fa;
+            border: 2px dashed #dee2e6;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        .face-guide h3 {
+            color: #495057;
+            margin-bottom: 10px;
+        }
+
+        .face-guide ul {
+            text-align: left;
+            display: inline-block;
+            color: #6c757d;
+        }
+
+        .face-guide li {
+            margin: 5px 0;
+        }
+
+        .session-info {
+            background: #e3f2fd;
+            border: 1px solid #bbdefb;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 15px 0;
+            text-align: center;
+        }
+
+        .session-id {
+            font-family: monospace;
+            background: #f5f5f5;
+            padding: 5px 10px;
+            border-radius: 4px;
+            margin: 5px 0;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔐 Enhanced Face Registration</h1>
+            <p>Multi-step liveness verification for maximum security</p>
+        </div>
+
+        <form id="registrationForm">
+            <div class="form-group">
+                <label for="employee_id">Employee ID *</label>
+                <input type="text" id="employee_id" name="employee_id" required placeholder="Enter your employee ID">
+            </div>
+
+            <div class="form-group">
+                <label for="name">Full Name *</label>
+                <input type="text" id="name" name="name" required placeholder="Enter your full name">
+            </div>
+
+            <div class="form-group">
+                <label for="email">Email Address *</label>
+                <input type="email" id="email" name="email" required placeholder="Enter your email address">
+            </div>
+
+            <div class="liveness-section">
+                <label>Enhanced Liveness Verification *</label>
+
+                <div class="face-guide">
+                    <h3>📋 Enhanced Security Guidelines</h3>
+                    <ul>
+                        <li>Ensure good lighting on your face</li>
+                        <li>Follow the movement instructions carefully</li>
+                        <li>Keep your face centered in the frame</li>
+                        <li>Remove glasses or hats if possible</li>
+                        <li>Complete all verification steps</li>
+                    </ul>
+                </div>
+
+                <div class="face-guide" style="background: #fff3cd; border-color: #ffeaa7;">
+                    <h3>📱 Mobile Camera Setup</h3>
+                    <ul>
+                        <li><strong>First time?</strong> Click "Test Camera Access" to grant permissions</li>
+                        <li><strong>Permission denied?</strong> Go to browser settings → Site Settings → Camera → Allow
+                        </li>
+                        <li><strong>Chrome users:</strong> Tap the camera icon in the address bar to allow</li>
+                        <li><strong>Safari users:</strong> Go to Settings → Safari → Camera → Allow</li>
+                        <li><strong>Still not working?</strong> Try refreshing the page and try again</li>
+                    </ul>
+                </div>
+
+                <div class="face-guide" id="browserWarning"
+                    style="background: #f8d7da; border-color: #f5c6cb; display: none;">
+                    <h3>⚠️ Browser Compatibility Warning</h3>
+                    <ul>
+                        <li><strong>Current browser:</strong> <span id="currentBrowser"></span></li>
+                        <li><strong>Recommended:</strong> Chrome, Firefox, Safari, or Edge</li>
+                        <li><strong>If using older browser:</strong> Update to the latest version</li>
+                        <li><strong>Alternative:</strong> Try a different browser app</li>
+                    </ul>
+                </div>
+
+                <div class="session-info" id="sessionInfo" style="display: none;">
+                    <strong>Session ID:</strong>
+                    <div class="session-id" id="sessionId"></div>
+                </div>
+
+                <div class="liveness-progress">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                    <div id="progressText">Step 0 of 6</div>
+                </div>
+
+                <div class="step-indicator" id="stepIndicator">
+                    <div class="step">
+                        <div class="step-circle step-pending" id="step-center">1</div>
+                        <div class="step-label">Center</div>
+                    </div>
+                    <div class="step">
+                        <div class="step-circle step-pending" id="step-up">2</div>
+                        <div class="step-label">Face Up</div>
+                    </div>
+                    <div class="step">
+                        <div class="step-circle step-pending" id="step-down">3</div>
+                        <div class="step-label">Face Down</div>
+                    </div>
+                    <div class="step">
+                        <div class="step-circle step-pending" id="step-left">4</div>
+                        <div class="step-label">Face Left</div>
+                    </div>
+                    <div class="step">
+                        <div class="step-circle step-pending" id="step-right">5</div>
+                        <div class="step-label">Face Right</div>
+                    </div>
+                    <div class="step">
+                        <div class="step-circle step-pending" id="step-smile">6</div>
+                        <div class="step-label">Smile</div>
+                    </div>
+                </div>
+
+                <div class="camera-container" id="cameraContainer">
+                    <video id="video" autoplay playsinline></video>
+                    <div class="camera-overlay" id="cameraOverlay">
+                        <div>
+                            <p>Click "Start Liveness Session" to begin</p>
+                            <button type="button" class="btn btn-primary" id="startSessionBtn">Start Liveness
+                                Session</button>
+                            <div style="margin-top: 15px;">
+                                <button type="button" class="btn btn-secondary" id="testCameraBtn">📷 Test Camera
+                                    Access</button>
+                                <div style="margin-top: 10px;">
+                                    <button type="button" class="btn btn-secondary" id="manualCameraBtn"
+                                        style="display: none;">📱 Manual Camera Input</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="liveness-instructions" id="livenessInstructions" style="display: none;">
+                    <div class="instruction-icon" id="instructionIcon">📷</div>
+                    <div class="instruction-text" id="instructionText">Position your face in the center</div>
+                </div>
+
+                <div class="camera-controls" id="cameraControls" style="display: none;">
+                    <button type="button" class="btn btn-success" id="captureStepBtn">📸 Capture Step</button>
+                    <button type="button" class="btn btn-secondary" id="retakeBtn" style="display: none;">🔄
+                        Retake</button>
+                </div>
+
+                <div class="status-indicator" id="statusIndicator" style="display: none;">
+                    <span id="statusText">Ready to start liveness verification</span>
+                </div>
+
+                <div class="captured-frames" id="capturedFrames" style="display: none;">
+                    <!-- Captured frames will be displayed here -->
+                </div>
+            </div>
+
+            <button type="submit" class="submit-btn" id="submitBtn" disabled>
+                Complete Registration
+            </button>
+        </form>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Processing enhanced verification...</p>
+        </div>
+
+        <div class="alert" id="alert"></div>
+    </div>
+
+    <script>
+        const form = document.getElementById('registrationForm');
+        const video = document.getElementById('video');
+        const cameraOverlay = document.getElementById('cameraOverlay');
+        const cameraControls = document.getElementById('cameraControls');
+        const startSessionBtn = document.getElementById('startSessionBtn');
+        const captureStepBtn = document.getElementById('captureStepBtn');
+        const retakeBtn = document.getElementById('retakeBtn');
+        const statusIndicator = document.getElementById('statusIndicator');
+        const statusText = document.getElementById('statusText');
+        const submitBtn = document.getElementById('submitBtn');
+        const loading = document.getElementById('loading');
+        const alert = document.getElementById('alert');
+        const progressFill = document.getElementById('progressFill');
+        const progressText = document.getElementById('progressText');
+        const livenessInstructions = document.getElementById('livenessInstructions');
+        const instructionIcon = document.getElementById('instructionIcon');
+        const instructionText = document.getElementById('instructionText');
+        const capturedFrames = document.getElementById('capturedFrames');
+        const sessionInfo = document.getElementById('sessionInfo');
+        const sessionId = document.getElementById('sessionId');
+        const testCameraBtn = document.getElementById('testCameraBtn');
+        const browserWarning = document.getElementById('browserWarning');
+        const currentBrowser = document.getElementById('currentBrowser');
+        const manualCameraBtn = document.getElementById('manualCameraBtn');
+
+        let stream = null;
+        let sessionIdValue = null;
+        let currentStep = 0;
+        let capturedSteps = {};
+        let livenessSteps = ['center', 'up', 'down', 'left', 'right', 'smile'];
+        let stepInstructions = {
+            'center': { icon: '📷', text: 'Position your face in the center and look straight ahead' },
+            'up': { icon: '⬆️', text: 'Gently tilt your head up' },
+            'down': { icon: '⬇️', text: 'Gently tilt your head down' },
+            'left': { icon: '⬅️', text: 'Gently turn your head to the left' },
+            'right': { icon: '➡️', text: 'Gently turn your head to the right' },
+            'smile': { icon: '😊', text: 'Give a natural smile' }
+        };
+
+        // Detect browser
+        function detectBrowser() {
+            const userAgent = navigator.userAgent;
+            let browserName = 'Unknown';
+
+            if (userAgent.includes('Chrome')) {
+                browserName = 'Chrome';
+            } else if (userAgent.includes('Firefox')) {
+                browserName = 'Firefox';
+            } else if (userAgent.includes('Safari') && !userAgent.includes('Chrome')) {
+                browserName = 'Safari';
+            } else if (userAgent.includes('Edge')) {
+                browserName = 'Edge';
+            } else if (userAgent.includes('Opera')) {
+                browserName = 'Opera';
+            }
+
+            currentBrowser.textContent = browserName;
+
+            // Check if browser supports getUserMedia
+            const isSupported = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) ||
+                !!(navigator.webkitGetUserMedia || navigator.mozGetUserMedia || navigator.msGetUserMedia);
+
+            if (!isSupported) {
+                browserWarning.style.display = 'block';
+                manualCameraBtn.style.display = 'inline-block';
+                showAlert('⚠️ Your browser may not support camera access. Please use Chrome, Firefox, or Safari.', 'info');
+            }
+        }
+
+        // Check browser compatibility
+        function checkBrowserCompatibility() {
+            // Check if getUserMedia is supported
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                // Fallback for older browsers
+                navigator.mediaDevices = {};
+                navigator.mediaDevices.getUserMedia = function (constraints) {
+                    const getUserMedia = navigator.webkitGetUserMedia || navigator.mozGetUserMedia || navigator.msGetUserMedia;
+
+                    if (!getUserMedia) {
+                        return Promise.reject(new Error('getUserMedia is not supported in this browser'));
+                    }
+
+                    return new Promise(function (resolve, reject) {
+                        getUserMedia.call(navigator, constraints, resolve, reject);
+                    });
+                };
+            }
+
+            // Check if enumerateDevices is supported
+            if (!navigator.mediaDevices.enumerateDevices) {
+                navigator.mediaDevices.enumerateDevices = function () {
+                    return Promise.resolve([]);
+                };
+            }
+        }
+
+        // Check camera permissions first
+        async function checkCameraPermissions() {
+            try {
+                // Check browser compatibility first
+                checkBrowserCompatibility();
+
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                const videoDevices = devices.filter(device => device.kind === 'videoinput');
+
+                if (videoDevices.length === 0) {
+                    // If we can't enumerate devices, assume camera exists
+                    return true;
+                }
+
+                return true;
+            } catch (error) {
+                console.error('Error checking devices:', error);
+                // Assume camera exists if we can't check
+                return true;
+            }
+        }
+
+        // Test camera access
+        testCameraBtn.addEventListener('click', async function () {
+            try {
+                updateStatus('Testing camera access...', 'capturing');
+
+                // Check browser compatibility first
+                checkBrowserCompatibility();
+
+                const testStream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        width: { ideal: 640 },
+                        height: { ideal: 480 },
+                        facingMode: 'user'
+                    },
+                    audio: false
+                });
+
+                // If we get here, camera access is working
+                showAlert('✅ Camera access successful! You can now start the liveness session.', 'success');
+                updateStatus('Camera test successful - Ready to start session', 'ready');
+
+                // Stop the test stream
+                testStream.getTracks().forEach(track => track.stop());
+
+            } catch (error) {
+                console.error('Camera test error:', error);
+                if (error.name === 'NotAllowedError') {
+                    showAlert('❌ Camera permission denied. Please allow camera access in your browser settings.', 'error');
+                } else if (error.message.includes('getUserMedia is not supported')) {
+                    showAlert('❌ Your browser does not support camera access. Please use Chrome, Firefox, or Safari.', 'error');
+                } else {
+                    showAlert('❌ Camera test failed: ' + error.message, 'error');
+                }
+                updateStatus('Camera test failed - Please check permissions', 'ready');
+            }
+        });
+
+        // Manual camera input for unsupported browsers
+        manualCameraBtn.addEventListener('click', function () {
+            showAlert('📱 For unsupported browsers, please take a photo with your phone camera and upload it manually.', 'info');
+
+            // Create a file input
+            const fileInput = document.createElement('input');
+            fileInput.type = 'file';
+            fileInput.accept = 'image/*';
+            fileInput.capture = 'environment';
+
+            fileInput.addEventListener('change', function (e) {
+                const file = e.target.files[0];
+                if (file) {
+                    // Convert file to blob and use it
+                    const reader = new FileReader();
+                    reader.onload = function (e) {
+                        const blob = new Blob([e.target.result], { type: file.type });
+                        // Use this blob for registration (simplified approach)
+                        showAlert('✅ Photo captured! Please use a supported browser for full liveness verification.', 'success');
+                    };
+                    reader.readAsArrayBuffer(file);
+                }
+            });
+
+            fileInput.click();
+        });
+
+        // Start liveness session
+        startSessionBtn.addEventListener('click', async function () {
+            try {
+                // Check camera permissions first
+                const hasCamera = await checkCameraPermissions();
+                if (!hasCamera) {
+                    return;
+                }
+
+                // Show permission request message
+                updateStatus('Requesting camera permission...', 'capturing');
+
+                // Start camera first with explicit permissions
+                try {
+                    // Check browser compatibility first
+                    checkBrowserCompatibility();
+
+                    stream = await navigator.mediaDevices.getUserMedia({
+                        video: {
+                            width: { ideal: 640 },
+                            height: { ideal: 480 },
+                            facingMode: 'user'
+                        },
+                        audio: false
+                    });
+                } catch (cameraError) {
+                    console.error('Camera access error:', cameraError);
+
+                    if (cameraError.name === 'NotAllowedError') {
+                        showAlert('❌ Camera permission denied. Please allow camera access in your browser settings and try again.', 'error');
+                    } else if (cameraError.name === 'NotFoundError') {
+                        showAlert('❌ No camera found on this device.', 'error');
+                    } else if (cameraError.name === 'NotReadableError') {
+                        showAlert('❌ Camera is already in use by another application.', 'error');
+                    } else if (cameraError.message.includes('getUserMedia is not supported')) {
+                        showAlert('❌ Your browser does not support camera access. Please use Chrome, Firefox, or Safari.', 'error');
+                    } else {
+                        showAlert('❌ Camera access error: ' + cameraError.message, 'error');
+                    }
+                    throw cameraError;
+                }
+
+                video.srcObject = stream;
+
+                // Start liveness session
+                const response = await fetch('http://192.168.141.59:8000/liveness/start-session', {
+                    method: 'POST'
+                });
+
+                const result = await response.json();
+
+                if (result.session_id) {
+                    sessionIdValue = result.session_id;
+                    sessionId.textContent = sessionIdValue;
+                    sessionInfo.style.display = 'block';
+
+                    // Update UI
+                    cameraOverlay.style.display = 'none';
+                    cameraControls.style.display = 'flex';
+                    statusIndicator.style.display = 'flex';
+                    livenessInstructions.style.display = 'block';
+
+                    updateStep(0);
+                    updateStatus('Session started - Follow the instructions', 'ready');
+                } else {
+                    throw new Error('Failed to start session');
+                }
+
+            } catch (error) {
+                showAlert('❌ Failed to start session. Please check camera permissions.', 'error');
+            }
+        });
+
+        // Capture current step
+        captureStepBtn.addEventListener('click', async function () {
+            if (!sessionIdValue) {
+                showAlert('No active session', 'error');
+                return;
+            }
+
+            updateStatus('Capturing step...', 'capturing');
+
+            // Create canvas to capture frame
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+
+            // Draw video frame to canvas
+            context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+            // Convert to blob
+            canvas.toBlob(async function (blob) {
+                const formData = new FormData();
+                formData.append('session_id', sessionIdValue);
+                formData.append('step', livenessSteps[currentStep]);
+                formData.append('image', blob, 'step.jpg');
+
+                try {
+                    const response = await fetch('http://192.168.141.59:8000/liveness/capture-step', {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    const result = await response.json();
+
+                    if (result.success) {
+                        // Store captured frame
+                        capturedSteps[livenessSteps[currentStep]] = {
+                            blob: blob,
+                            quality: result.quality_score
+                        };
+
+                        // Add frame preview
+                        addFramePreview(livenessSteps[currentStep], blob);
+
+                        // Move to next step
+                        currentStep++;
+
+                        if (currentStep < livenessSteps.length) {
+                            updateStep(currentStep);
+                            updateStatus(`Step ${currentStep + 1} captured - ${result.message}`, 'ready');
+                        } else {
+                            // All steps completed
+                            updateStatus('All steps captured! Ready to register', 'ready');
+                            submitBtn.disabled = false;
+                            captureStepBtn.style.display = 'none';
+                        }
+                    } else {
+                        showAlert(`❌ ${result.message}`, 'error');
+                        updateStatus('Step failed - Please try again', 'ready');
+                    }
+                } catch (error) {
+                    showAlert('❌ Network error during capture', 'error');
+                    updateStatus('Network error - Please try again', 'ready');
+                }
+            }, 'image/jpeg', 0.9);
+        });
+
+        // Retake current step
+        retakeBtn.addEventListener('click', function () {
+            if (currentStep > 0) {
+                currentStep--;
+                updateStep(currentStep);
+                updateStatus('Retaking step - Follow the instructions', 'ready');
+                captureStepBtn.style.display = 'inline-block';
+                retakeBtn.style.display = 'none';
+            }
+        });
+
+        // Form submission
+        form.addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            if (!sessionIdValue) {
+                showAlert('Please start a liveness session first.', 'error');
+                return;
+            }
+
+            if (Object.keys(capturedSteps).length !== livenessSteps.length) {
+                showAlert('Please complete all liveness verification steps.', 'error');
+                return;
+            }
+
+            // Validate form
+            if (!form.checkValidity()) {
+                showAlert('Please fill in all required fields correctly.', 'error');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('session_id', sessionIdValue);
+            formData.append('employee_id', document.getElementById('employee_id').value);
+            formData.append('name', document.getElementById('name').value);
+            formData.append('email', document.getElementById('email').value);
+
+            // Show loading
+            submitBtn.disabled = true;
+            loading.style.display = 'block';
+            updateStatus('Processing enhanced registration...', 'processing');
+            hideAlert();
+
+            try {
+                const response = await fetch('http://192.168.141.59:8000/register-enhanced', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showAlert(`✅ ${result.message}`, 'success');
+                    form.reset();
+                    resetSession();
+                } else {
+                    let errorMessage = result.message;
+                    if (result.liveness_score !== undefined) {
+                        errorMessage += ` (Liveness Score: ${(result.liveness_score * 100).toFixed(1)}%)`;
+                    }
+                    showAlert(`❌ ${errorMessage}`, 'error');
+                    updateStatus('Registration failed - Please try again', 'ready');
+                }
+            } catch (error) {
+                showAlert('❌ Network error. Please check if the server is running.', 'error');
+                updateStatus('Network error - Please try again', 'ready');
+            } finally {
+                submitBtn.disabled = false;
+                loading.style.display = 'none';
+            }
+        });
+
+        function updateStep(stepIndex) {
+            // Update progress
+            const progress = ((stepIndex + 1) / livenessSteps.length) * 100;
+            progressFill.style.width = `${progress}%`;
+            progressText.textContent = `Step ${stepIndex + 1} of ${livenessSteps.length}`;
+
+            // Update step indicators
+            livenessSteps.forEach((step, index) => {
+                const stepElement = document.getElementById(`step-${step}`);
+                if (index < stepIndex) {
+                    stepElement.className = 'step-circle step-completed';
+                } else if (index === stepIndex) {
+                    stepElement.className = 'step-circle step-active';
+                } else {
+                    stepElement.className = 'step-circle step-pending';
+                }
+            });
+
+            // Update instructions
+            if (stepIndex < livenessSteps.length) {
+                const step = livenessSteps[stepIndex];
+                const instruction = stepInstructions[step];
+                instructionIcon.textContent = instruction.icon;
+                instructionText.textContent = instruction.text;
+            }
+        }
+
+        function addFramePreview(step, blob) {
+            const frameDiv = document.createElement('div');
+            frameDiv.className = 'frame-preview';
+
+            const img = document.createElement('img');
+            img.src = URL.createObjectURL(blob);
+            img.alt = step;
+
+            const label = document.createElement('div');
+            label.className = 'frame-label';
+            label.textContent = step.charAt(0).toUpperCase() + step.slice(1);
+
+            frameDiv.appendChild(img);
+            frameDiv.appendChild(label);
+            capturedFrames.appendChild(frameDiv);
+            capturedFrames.style.display = 'grid';
+        }
+
+        function updateStatus(message, type) {
+            statusText.textContent = message;
+            statusIndicator.className = `status-indicator status-${type}`;
+        }
+
+        function resetSession() {
+            sessionIdValue = null;
+            currentStep = 0;
+            capturedSteps = {};
+
+            // Reset UI
+            sessionInfo.style.display = 'none';
+            cameraControls.style.display = 'none';
+            statusIndicator.style.display = 'none';
+            livenessInstructions.style.display = 'none';
+            capturedFrames.style.display = 'none';
+            capturedFrames.innerHTML = '';
+            submitBtn.disabled = true;
+            cameraOverlay.style.display = 'flex';
+
+            // Reset progress
+            progressFill.style.width = '0%';
+            progressText.textContent = 'Step 0 of 6';
+
+            // Reset step indicators
+            livenessSteps.forEach(step => {
+                document.getElementById(`step-${step}`).className = 'step-circle step-pending';
+            });
+
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                stream = null;
+            }
+        }
+
+        function showAlert(message, type) {
+            alert.textContent = message;
+            alert.className = `alert alert-${type}`;
+            alert.style.display = 'block';
+        }
+
+        function hideAlert() {
+            alert.style.display = 'none';
+        }
+
+        // Real-time validation
+        document.getElementById('employee_id').addEventListener('input', function () {
+            this.value = this.value.toUpperCase();
+        });
+
+        document.getElementById('email').addEventListener('input', function () {
+            if (this.validity.typeMismatch) {
+                this.setCustomValidity('Please enter a valid email address');
+            } else {
+                this.setCustomValidity('');
+            }
+        });
+
+        // Detect browser on page load
+        detectBrowser();
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', function () {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+            }
+        });
+    </script>
+</body>
+
+</html>
